@@ -78,7 +78,7 @@ section h2{margin-bottom:8px}.blk{padding-block:18px;border-bottom:1px solid var
 <section id="log" hidden>
 <div class="bar"><input id="q" type="search" placeholder="ابحث باسم المعلم أو الملاحظة" aria-label="بحث في الحركات">
 <select id="ft" aria-label="نوع الحركة"><option value="">كل الحركات</option><option value="pay">دفعات القطة</option><option value="buy">مشتريات من جيب المعلم</option><option value="box">مشتريات من الصندوق</option><option value="back">مبالغ أُعيدت للمعلم</option></select></div>
-<div id="logl"></div></section>
+<button data-form="paste" style="width:100%;margin-bottom:12px">استيراد من رسالة</button><div id="logl"></div></section>
 <section id="set" hidden></section>
 </main>
 <div class="fab" id="fab" hidden><div class="w"><button class="go" data-form="tx">حركة جديدة</button><button data-form="month">قطة شهر</button><button data-form="group">تحصيل جماعي</button></div></div>
@@ -100,6 +100,7 @@ input[type=radio],input[type=checkbox]{width:22px;height:22px;min-height:0;flex:
 #toast{position:fixed;bottom:84px;inset-inline:16px;margin-inline:auto;max-width:460px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;display:flex;align-items:center;gap:10px;justify-content:space-between}
 #toast button{background:var(--sun);color:var(--sunink)}
 textarea{min-height:150px;resize:vertical}
+.wa{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:10px;background:var(--sun);color:var(--sunink);font-weight:700;text-decoration:none}
 </style>
 <input type="file" id="file" hidden aria-label="ملف النسخة">
 <dialog id="dlg" aria-labelledby="dt"></dialog>
@@ -182,10 +183,10 @@ const F={
  t:id=>{const t=T.find(t=>t.id===id);if(!t)return;const b=bal(t);
   const L=[...dues(t).map(d=>({date:d[0]+'-01',at:0,v:-d[1],l:'قطة '+mName(d[0])})),...X.filter(x=>x.tid===id&&x.type!=='box').map(x=>({date:x.date,at:x.at||1,v:eff(x),l:KIND[x.type][0]+(x.note?' · '+x.note:''),id:x.id}))].sort(order);
   if(t.opening)L.push({v:t.opening,l:'رصيد سابق'});
-  return `<h2 id="dt">${E(t.name)}</h2><p class="${cls(b)}"><span class="big n">${sg(b)}</span> ${word(b)}</p><div class="acts" style="margin-block:14px"><button class="go" data-form="tx" data-arg="${E(id)}">سجّل حركة</button><button data-do="copyt">نسخ كشف حسابه</button><button data-form="edit" data-arg="${E(id)}">تعديل</button><button data-do="close">إغلاق</button></div>${L.map(l=>`<${l.id?`button data-form="tx" data-edit="${E(l.id)}"`:'div'} class="tx"><b style="font-weight:500">${E(l.l)}</b><b class="n ${cls(l.v)}">${sg(l.v)}</b>${l.date?`<span class="mut">${E(dName(l.date))}</span>`:''}</${l.id?'button':'div'}>`).join('')||'<p class="mut">لا توجد حركات بعد.</p>'}`}
+  return `<h2 id="dt">${E(t.name)}</h2><p class="${cls(b)}"><span class="big n">${sg(b)}</span> ${word(b)}</p><div class="acts" style="margin-block:14px"><button class="go" data-form="tx" data-arg="${E(id)}">سجّل حركة</button><button data-do="copyt">نسخ كشف حسابه</button><button data-form="links" data-arg="${E(id)}">رابط الإدخال</button><button data-form="edit" data-arg="${E(id)}">تعديل</button><button data-do="close">إغلاق</button></div>${L.map(l=>`<${l.id?`button data-form="tx" data-edit="${E(l.id)}"`:'div'} class="tx"><b style="font-weight:500">${E(l.l)}</b><b class="n ${cls(l.v)}">${sg(l.v)}</b>${l.date?`<span class="mut">${E(dName(l.date))}</span>`:''}</${l.id?'button':'div'}>`).join('')||'<p class="mut">لا توجد حركات بعد.</p>'}`}
 };
 function hint(){const h=$('hint');if(!h)return;const t=T.find(t=>t.id===$('tid').value);if(!t){h.textContent='';return}const b=bal(t);h.textContent=r2(b)?word(b)+' '+f(b)+' ريال':'حسابه خالص'}
-function open(k,arg,eid){const h=F[k](arg,eid);if(!h)return;form={k,arg,eid,day:today()};$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;hint()}
+function open(k,arg,eid){if(k==='links'&&!S.phone)k='phone';const h=F[k](arg,eid);if(!h)return;form={k,arg,eid,day:today()};$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;hint()}
 function close(){form=null;if($('dlg').open)$('dlg').close()}
 const bad=m=>{const e=$('err');if(e){e.textContent=m;e.hidden=false;e.scrollIntoView({block:'nearest'})}else toast(m)};
 function toast(m,undo){const t=$('toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='تراجع';b.onclick=()=>{t.hidden=true;undo().catch(fail)};t.append(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?8000:3500)}
@@ -241,7 +242,9 @@ async function submit(){
     await put('months',m,{amount,map});
     if((S.skip||[]).includes(m))await put('settings','main',{...S,skip:S.skip.filter(x=>x!==m)});
     close();toast('سُجلت قطة '+mName(m)+(m>curM()?'، وتُحسب عند بداية الشهر':''));
-  }else if(k==='rest')doRestore();
+  }else if(k==='paste'){const L=parseIn($('ptext').value);if(!L.length)return bad('لا يوجد رابط اعتماد في هذا النص. انسخ رسالة المعلم كاملة.');inbox=L;open('in')}
+  else if(k==='phone'){const p=phoneN($('ph').value);if(!p)return bad('اكتب رقم جوال صحيحًا، مثل 05xxxxxxxx.');await put('settings','main',{...S,phone:p});open('links',arg)}
+  else if(k==='rest')doRestore();
   else if(k==='cash'){const a=A();if(isNaN(a))return bad('اكتب المبلغ بالأرقام فقط.');await put('settings','main',{...S,cash:a});close();toast('حُفظ المبلغ')}
 }
 async function copy(s){try{await navigator.clipboard.writeText(s);toast('نُسخ النص')}catch{form={k:'copy'};$('dlg').innerHTML='<h2 id="dt">انسخ النص</h2><form><textarea id="cp" readonly></textarea><button type="button" data-do="close">إغلاق</button></form>';$('cp').value=s;if(!$('dlg').open)$('dlg').showModal();$('cp').select()}}
@@ -271,7 +274,7 @@ document.addEventListener('submit',e=>{e.preventDefault();if(form&&F[form.k])run
 document.addEventListener('change',e=>{if(e.target.id==='sort'){sort=e.target.value;try{localStorage.setItem('qatta-sort',sort)}catch{}render()}if(e.target.id==='ft')renderLog();if(e.target.id==='tid')hint();if(e.target.id==='mon')open('month',e.target.value)});
 document.addEventListener('input',e=>{if(form?.k==='month'&&e.target.id==='amt')$('dlg').querySelectorAll('.ma').forEach(i=>i.value=e.target.value)});
 $('q').addEventListener('input',renderLog);
-$('dlg').addEventListener('close',()=>{form=null});
+$('dlg').addEventListener('close',()=>{form=null;inbox=[]});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 try{sort=localStorage.getItem('qatta-sort')||sort}catch{}
 
@@ -290,10 +293,10 @@ function clean(d){
   if(!d||typeof d!=='object'||Array.isArray(d))throw Error('shape');
   for(const [k,v] of Object.entries(d)){
     const m=k.match(/^(teachers|tx|months|settings)\/([\w-]{1,80})$/);if(!m||!v)throw Error('path');
-    if(m[1]==='teachers'){if(!v.rates?.length)throw Error('rates');out[k]={name:str(v.name),start:Q(v.start,M),end:v.end?Q(v.end,M):'',opening:N(v.opening||0),rates:v.rates.map(x=>({from:Q(x.from,M),amount:N(x.amount)}))}}
+    if(m[1]==='teachers'){if(!v.rates?.length)throw Error('rates');out[k]={name:str(v.name),start:Q(v.start,M),end:v.end?Q(v.end,M):'',opening:N(v.opening||0),...(/^[a-z0-9]{8,40}$/.test(v.key||'')?{key:v.key}:{}),rates:v.rates.map(x=>({from:Q(x.from,M),amount:N(x.amount)}))}}
     else if(m[1]==='tx')out[k]={tid:str(v.tid),type:Q(v.type,/^(pay|buy|box|back)$/),amount:N(v.amount),date:Q(v.date,/^\d{4}-\d{2}-\d{2}$/),note:str(v.note),at:N(v.at||0)};
     else if(m[1]==='months'){Q(m[2],M);out[k]={amount:N(v.amount),map:Object.fromEntries(Object.entries(v.map||{}).map(([a,b])=>[a,N(b)]))}}
-    else out[k]={cash:N(v.cash||0),skip:(v.skip||[]).map(x=>Q(x,M))};
+    else out[k]={cash:N(v.cash||0),skip:(v.skip||[]).map(x=>Q(x,M)),phone:/^\d{8,15}$/.test(v.phone||'')?v.phone:'',sb:v.sb===true};
   }
   return out;
 }
@@ -301,6 +304,45 @@ const count=(d,c)=>Object.keys(d).filter(k=>k.startsWith(c+'/')).length;
 const bkText=()=>JSON.stringify({app:'qatta',v:1,date:today(),data:store},null,1);
 const bkName=()=>'qatta-backup-'+today()+'.txt';
 const bkDone=()=>{localStorage.setItem(BK,today());render()};
+// روابط المعلمين: كل البيانات بعد # فلا تصل إلى أي خادم
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'.')+'Z';
+const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.slice(0,-1).replace(/-/g,'+').replace(/\./g,'/')),c=>c.charCodeAt(0))));
+const phoneN=v=>{let p=String(v).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/\D/g,'').replace(/^00/,'');if(/^05\d{8}$/.test(p))p='966'+p.slice(1);else if(/^5\d{8}$/.test(p))p='966'+p;return /^[1-9]\d{9,14}$/.test(p)?p:''};
+let inbox=[];
+function parseIn(txt){
+  const out=[];
+  for(const m of String(txt).matchAll(/in=([A-Za-z0-9.-]+Z)/g)){try{
+    const o=dec(m[1]);
+    if(!/^[a-z0-9]{8,40}$/.test(o.r)||!/^(pay|buy)$/.test(o.y)||typeof o.a!=='number'||!(o.a>0&&o.a<=1e6)||!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(o.d))continue;
+    if(!out.some(x=>x.r===o.r))out.push({t:String(o.t),k:String(o.k),r:o.r,y:o.y,a:r2(o.a),d:o.d,n:String(o.n||'').slice(0,200)});
+  }catch{}}
+  return out;
+}
+const memLink=t=>new URL('member.html',location.href.split(/[?#]/)[0]).href+'#m='+enc({t:t.id,n:t.name,k:t.key,p:S.phone,...(S.sb?{b:bal(t),d:today()}:{})});
+const memText=t=>'السلام عليكم أ. '+t.name+'\nهذه صفحتك الخاصة في قطة المعلمين. سجّل فيها ما دفعته أو اشتريته من جيبك:\n'+memLink(t)+'\n\nالرابط خاص بك، فلا ترسله لغيرك.';
+F.phone=a=>`<h2 id="dt">رقم الواتساب</h2><p class="mut">رقمك أنت. تصل إليه عمليات المعلمين، ويظهر لهم عند الإرسال.</p><form><label>رقم جوالك<input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" value="${E(S.phone||'')}"></label>${foot('حفظ ومتابعة')}</form>`;
+F.links=a=>{
+  const L=T.filter(t=>a?t.id===a:active(t)).sort(byName),miss=L.filter(t=>!t.key);
+  if(miss.length){const n=load();for(const t of miss){t.key=uid()+uid();if(n['teachers/'+t.id])n['teachers/'+t.id]={...n['teachers/'+t.id],key:t.key}}commit(n)}
+  return `<h2 id="dt">${a?'رابط الإدخال':'روابط المعلمين'}</h2><p class="mut">أرسل لكل معلم رابطه في محادثة خاصة، وليس في المجموعة.</p><div class="kinds" style="margin-block:12px"><label><input type="checkbox" id="sb"${S.sb?' checked':''}><span>أظهر للمعلم رصيده<small>رصيده وقت إرسال الرابط، ولا يتحدث تلقائيًا</small></span></label></div>${L.map(t=>`<div class="tx" style="align-items:center"><b>${E(t.name)}</b><span class="acts"><a class="wa" href="${E('https://wa.me/?text='+encodeURIComponent(memText(t)))}" target="_blank" rel="noopener">واتساب</a><button data-copyl="${E(t.id)}">نسخ</button></span></div>`).join('')}<div class="acts" style="margin-top:14px"><button data-form="phone"${a?` data-arg="${E(a)}"`:''}>تغيير رقمي</button><button data-do="close">إغلاق</button></div>`;
+};
+F.paste=()=>`<h2 id="dt">استيراد من رسالة</h2><p class="mut">الصق رسالة المعلم كاملة. يمكنك لصق عدة رسائل معًا.</p><form><textarea id="ptext" aria-label="نص الرسالة"></textarea>${foot('عرض العمليات')}</form>`;
+F.in=()=>{
+  const o=inbox[0];if(!o)return;const t=T.find(t=>t.id===o.t),more=inbox.length>1?`<p class="mut">باقي ${inbox.length} عمليات للمراجعة</p>`:'';
+  const no=(h,p)=>`<h2 id="dt">${h}</h2>${more}<p style="margin-block:10px 16px">${p}</p><div class="acts"><button class="go" data-do="inskip">${inbox.length>1?'التالي':'إغلاق'}</button></div>`;
+  if(!T.length)return no('لا توجد بيانات هنا','فُتح الرابط في متصفح ليست فيه بياناتك. انسخ رسالة المعلم، ثم افتح التطبيق من أيقونته، واضغط «استيراد من رسالة» في صفحة الحركات.');
+  if(!t||!t.key||t.key!==o.k)return no('رابط غير معروف','هذه العملية لا تطابق رابط أي معلم عندك، فلم تُسجَّل.');
+  if(X.some(x=>x.id==='in-'+o.r))return no('مسجلة من قبل','اعتمدت عملية '+E(t.name)+' بمبلغ <span class="n">'+f(o.a)+'</span> ريال سابقًا، ولن تتكرر.');
+  const b=bal(t),a=r2(b+o.a),like=X.some(x=>x.tid===t.id&&x.type===o.y&&x.amount===o.a&&x.date===o.d);
+  return `<h2 id="dt">عملية من ${E(t.name)}</h2>${more}<p class="big n" style="margin-top:10px">${f(o.a)}</p><p><b>${KIND[o.y][0]}</b> · ${E(dName(o.d))}${o.n?' · '+E(o.n):''}</p><p style="margin-top:10px">رصيده الآن <b class="n ${cls(b)}">${sg(b)}</b>، وبعد القبول <b class="n ${cls(a)}">${sg(a)}</b></p>${o.d>today()?'<p class="err" style="margin-top:8px">تاريخ العملية في المستقبل.</p>':''}${like?'<p class="err" style="margin-top:8px">سجلت له عملية بالنوع والمبلغ والتاريخ نفسه. تأكد أنها ليست مكررة.</p>':''}<p class="err" id="err" role="alert" hidden></p><div class="acts" style="margin-top:16px"><button class="go" id="save" data-do="accept">قبول</button><button data-do="inskip">رفض</button></div>`;
+};
+const nextIn=()=>{inbox.shift();inbox.length?open('in'):close()};
+DO.inskip=nextIn;
+DO.accept=()=>run(async()=>{const o=inbox[0],t=T.find(t=>t.id===o?.t);if(!t||t.key!==o.k)return;await put('tx','in-'+o.r,{tid:o.t,type:o.y,amount:o.a,date:o.d,note:o.n,at:Date.now()});nextIn();toast('اعتُمدت عملية '+t.name)});
+function takeHash(){if(!location.hash.includes('in='))return;const L=parseIn(location.hash);history.replaceState(null,'',location.pathname);if(!L.length)return toast('رابط الاعتماد غير مكتمل. استخدم «استيراد من رسالة».');for(const o of L)if(!inbox.some(x=>x.r===o.r))inbox.push(o);open('in')}
+addEventListener('hashchange',takeHash);
+document.addEventListener('change',e=>{if(e.target.id==='sb'){const a=form?.arg,v=e.target.checked;run(async()=>{await put('settings','main',{...S,sb:v});open('links',a)})}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copyl]');if(b){const t=T.find(t=>t.id===b.dataset.copyl);if(t)copy(memText(t))}});
 let incoming=null;
 F.rest=()=>`<h2 id="dt">استرجاع نسخة</h2><p>في الملف ${count(incoming.data,'teachers')} من المعلمين و${count(incoming.data,'tx')} من الحركات${incoming.date?'، بتاريخ '+E(dName(incoming.date)):''}.</p>${count(store,'teachers')?`<p class="neg" style="margin-top:8px">ستحل محل الموجود الآن: ${count(store,'teachers')} من المعلمين و${count(store,'tx')} من الحركات.</p>`:''}<form>${foot('استرجاع')}</form>`;
 DO.backup=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([bkText()],{type:'text/plain'}));a.href=u;a.download=bkName();document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);bkDone();toast('نُزّلت النسخة. احفظها خارج الجوال.')};
@@ -313,6 +355,7 @@ const bkAge=()=>{const d=localStorage.getItem(BK);return d?Math.round((new Date(
 function renderBackup(){
   const g=bkAge();
   $('set').insertAdjacentHTML('afterbegin',`<div class="blk"><h2>النسخة الاحتياطية</h2><p class="mut">البيانات محفوظة في هذا الجوال وحده. احفظ نسخة خارجه كل شهر.</p><p>${g===null?'لم تحفظ نسخة بعد.':'آخر نسخة: '+dName(localStorage.getItem(BK))}</p><div class="acts"><button class="go" data-do="backup">حفظ نسخة احتياطية</button>${canShare?'<button data-do="share">إرسال نسخة</button>':''}<button data-do="pick">استرجاع نسخة</button></div></div>`);
+  if(T.length)$('set').firstElementChild.insertAdjacentHTML('afterend','<div class="blk"><h2>إدخال المعلمين</h2><p class="mut">أرسل لكل معلم صفحة خاصة يسجل فيها دفعاته ومشترياته. لا يُحسب شيء قبل موافقتك.</p><div class="acts"><button class="go" data-form="links">إرسال الروابط</button><button data-form="paste">استيراد من رسالة</button></div></div>');
   if(!T.length)$('bal').firstElementChild.insertAdjacentHTML('beforeend',' <button data-do="pick" style="background:var(--bg)">استرجاع نسخة</button>');
   else if(X.length&&(g===null||g>=30))$('bal').insertAdjacentHTML('afterbegin',`<div class="bar" style="background:var(--soft);border-radius:12px;padding:10px 14px;align-items:center"><span style="flex:1 1 180px">${g===null?'لم تحفظ نسخة احتياطية بعد.':'مر '+g+' يومًا على آخر نسخة احتياطية.'}</span><button class="go" data-do="backup">احفظ نسخة</button></div>`);
 }
@@ -322,7 +365,7 @@ function renderBackup(){
   got={t:1,x:1,s:1,m:1};subs.push(pull);
   try{store=load();db=local;m.hidden=true}
   catch(e){db=local;m.textContent=e instanceof DOMException?'المتصفح يمنع الحفظ. افتح التطبيق خارج وضع التصفح الخفي.':'تعذّرت قراءة البيانات المحفوظة. استرجع آخر نسخة احتياطية.'}
-  pull();
+  pull();takeHash();
   addEventListener('storage',e=>{if(e.key===KEY){try{store=load();pull()}catch{}}});
   navigator.storage?.persist?.().catch(()=>{});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
